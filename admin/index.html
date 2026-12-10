@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050505">
+  <title>LOWB STUDY — Admin</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#050505;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}
+    .wrap{width:min(900px,calc(100% - 36px));margin:0 auto;padding:36px 0 70px}
+    header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;padding-bottom:20px}
+    .brand{font-size:.75rem;font-weight:900;letter-spacing:.2em}
+    a{color:#aaa;text-decoration:none;font-size:.75rem}a:hover{color:white}
+    h1{font-size:clamp(2.5rem,8vw,5rem);letter-spacing:-.08em;margin:52px 0 8px}
+    .muted{color:#929292;font-size:.82rem;line-height:1.55}
+    .login,.panel{border:1px solid #333;background:#0b0b0b;padding:24px;margin-top:24px}
+    .login{width:min(440px,100%)}
+    label{display:block;color:#aaa;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;margin:14px 0 7px}
+    input{width:100%;padding:13px;border:1px solid #444;background:#111;color:white;font:inherit}
+    button{border:1px solid white;background:#f4f4f4;color:#080808;padding:13px 18px;font-weight:800;cursor:pointer}
+    .login button{width:100%;margin-top:16px}
+    .error{min-height:18px;color:#ff9b9b;font-size:.75rem;margin-top:12px}
+    .dashboard[hidden],.login[hidden]{display:none}
+    .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+    .stat{border:1px solid #333;padding:20px;background:#101010}
+    .stat span{display:block;color:#999;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+    .stat strong{display:block;font-size:2.3rem;margin-top:8px;letter-spacing:-.06em}
+    .suggestions{margin-top:38px}
+    .suggestion{border-top:1px solid #303030;padding:18px 0}
+    .suggestion-head{display:flex;justify-content:space-between;gap:12px;color:#999;font-size:.7rem;margin-bottom:8px}
+    .suggestion-name{color:#f5f5f5;font-weight:700}
+    .suggestion-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:.9rem}
+    .empty{color:#888;padding:20px 0;font-size:.85rem}
+    @media(max-width:520px){.stats{grid-template-columns:1fr}.wrap{padding-top:24px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><div class="brand">LOWB STUDY / ADMIN</div><a href="../">← BACK TO SITE</a></header>
+    <h1>ADMIN.</h1>
+    <p class="muted">Private dashboard for site activity and community suggestions.</p>
+
+    <section class="login" id="login-panel">
+      <h2>Sign in</h2>
+      <p class="muted">Use the admin account for valdezmauricio62@gmail.com.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" value="valdezmauricio62@gmail.com" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="submit" id="login-button">SIGN IN</button>
+        <div class="error" id="login-error" role="alert"></div>
+      </form>
+    </section>
+
+    <section class="dashboard" id="dashboard" hidden>
+      <div class="topline"><p class="muted" id="signed-in"></p><button id="logout-button">SIGN OUT</button></div>
+      <div class="stats">
+        <div class="stat"><span>Total chat messages</span><strong id="message-count">—</strong></div>
+        <div class="stat"><span>Total suggestions</span><strong id="suggestion-count">—</strong></div>
+      </div>
+      <section class="suggestions">
+        <h2>Suggestions</h2>
+        <p class="muted">Newest ideas appear first.</p>
+        <div id="suggestion-list"><p class="empty">Loading…</p></div>
+      </section>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      const SUPABASE_URL = "https://gmsfdohyezcdihvelbxb.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q_CH8TvD67C-FcgJ1302ng_gZe10QEr";
+      const ADMIN_EMAIL = "valdezmauricio62@gmail.com";
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      const loginPanel = document.getElementById("login-panel");
+      const dashboard = document.getElementById("dashboard");
+      const loginForm = document.getElementById("login-form");
+      const loginError = document.getElementById("login-error");
+      const loginButton = document.getElementById("login-button");
+      const list = document.getElementById("suggestion-list");
+
+      function showLogin() { loginPanel.hidden = false; dashboard.hidden = true; }
+      function showDashboard(email) {
+        loginPanel.hidden = true;
+        dashboard.hidden = false;
+        document.getElementById("signed-in").textContent = "SIGNED IN AS " + email;
+        loadDashboard();
+      }
+      async function loadDashboard() {
+        list.replaceChildren();
+        const loading = document.createElement("p");
+        loading.className = "empty";
+        loading.textContent = "Loading suggestions…";
+        list.append(loading);
+
+        const [messages, suggestions] = await Promise.all([
+          client.from("messages").select("id", {count:"exact",head:true}),
+          client.from("suggestions").select("id,name,content,created_at").order("created_at",{ascending:false}).limit(200)
+        ]);
+        if (messages.error || suggestions.error) {
+          list.textContent = "Could not load dashboard data. Check the SQL policies and table setup.";
+          console.error("LOWB admin load error:", messages.error, suggestions.error);
+          return;
+        }
+        document.getElementById("message-count").textContent = messages.count ?? "—";
+        document.getElementById("suggestion-count").textContent = suggestions.data.length;
+        list.replaceChildren();
+        if (!suggestions.data.length) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "No suggestions yet.";
+          list.append(empty);
+          return;
+        }
+        suggestions.data.forEach(row => {
+          const item = document.createElement("article");
+          item.className = "suggestion";
+          const head = document.createElement("div");
+          head.className = "suggestion-head";
+          const name = document.createElement("span");
+          name.className = "suggestion-name";
+          name.textContent = row.name || "Anonymous";
+          const date = document.createElement("time");
+          const parsed = new Date(row.created_at);
+          date.textContent = Number.isNaN(parsed.getTime()) ? "" : parsed.toLocaleString();
+          head.append(name,date);
+          const body = document.createElement("div");
+          body.className = "suggestion-content";
+          body.textContent = row.content;
+          item.append(head,body);
+          list.append(item);
+        });
+      }
+
+      loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        loginError.textContent = "";
+        const email = document.getElementById("email").value.trim().toLowerCase();
+        const password = document.getElementById("password").value;
+        if (email !== ADMIN_EMAIL) {
+          loginError.textContent = "This email is not authorized for the admin dashboard.";
+          return;
+        }
+        loginButton.disabled = true;
+        loginButton.textContent = "SIGNING IN…";
+        const {data,error} = await client.auth.signInWithPassword({email,password});
+        loginButton.disabled = false;
+        loginButton.textContent = "SIGN IN";
+        if (error || !data.user || data.user.email.toLowerCase() !== ADMIN_EMAIL) {
+          loginError.textContent = "Sign-in failed. Check your admin credentials.";
+          return;
+        }
+        showDashboard(data.user.email);
+      });
+
+      document.getElementById("logout-button").addEventListener("click", async () => {
+        await client.auth.signOut();
+        showLogin();
+      });
+
+      client.auth.getSession().then(({data}) => {
+        const user = data.session?.user;
+        if (user && user.email?.toLowerCase() === ADMIN_EMAIL) showDashboard(user.email);
+        else showLogin();
+      });
+    })();
+  </script>
+</body>
+</html>
