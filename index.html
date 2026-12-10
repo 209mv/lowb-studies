@@ -197,6 +197,7 @@
     }
 
     /* Public live chat */
+    .chat-panel[hidden], .username-gate[hidden] { display: none !important; }
     .chat-panel {
       position: fixed; z-index: 5; right: 22px; top: 50%;
       transform: translateY(-50%); width: 292px; max-height: min(520px, 76vh);
@@ -281,7 +282,7 @@
   <section class="username-gate" id="username-gate" aria-label="Choose a username">
     <div class="gate-card">
       <h2>LOWB STUDY.</h2>
-      <p>Enter a username to join the public chat. Don't use your real name or personal information.</p>
+      <p>Enter a username to join the public chat.</p>
       <form id="username-form">
         <input id="username-input" type="text" minlength="2" maxlength="20" placeholder="Choose a username" autocomplete="nickname" required>
         <button type="submit">ENTER</button>
