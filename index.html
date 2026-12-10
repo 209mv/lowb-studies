@@ -195,6 +195,42 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: .01ms !important; }
     }
+
+    /* Public live chat */
+    .chat-panel {
+      position: fixed; z-index: 5; right: 22px; top: 50%;
+      transform: translateY(-50%); width: 292px; max-height: min(520px, 76vh);
+      display: flex; flex-direction: column; border: 1px solid #454545;
+      background: rgba(8,8,8,.96); box-shadow: 0 18px 60px rgba(0,0,0,.45);
+      backdrop-filter: blur(16px);
+    }
+    .chat-head { display:flex; align-items:center; justify-content:space-between; padding:14px 15px; border-bottom:1px solid var(--line); }
+    .chat-heading { font-size:.7rem; font-weight:800; letter-spacing:.16em; }
+    .chat-live { color:#aaa; font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; }
+    .chat-messages { min-height:170px; max-height:330px; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .chat-empty { margin:auto; color:#777; font-size:.76rem; text-align:center; line-height:1.6; }
+    .chat-message { overflow-wrap:anywhere; }
+    .chat-meta { display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; color:#999; font-size:.62rem; }
+    .chat-meta strong { color:#eee; font-weight:700; }
+    .chat-text { color:#e7e7e7; font-size:.78rem; line-height:1.45; white-space:pre-wrap; }
+    .chat-form { display:flex; gap:7px; padding:10px; border-top:1px solid var(--line); }
+    .chat-form input { min-width:0; flex:1; border:1px solid #333; background:#111; color:#fff; padding:10px; font:inherit; font-size:.75rem; outline:none; }
+    .chat-form input:focus { border-color:#aaa; }
+    .chat-form button, .gate-card button { border:1px solid #eee; background:#f3f3f3; color:#090909; padding:0 13px; font:inherit; font-size:.72rem; font-weight:800; cursor:pointer; }
+    .chat-form button:disabled { opacity:.45; cursor:not-allowed; }
+    .chat-note { padding:0 12px 10px; color:#777; font-size:.59rem; line-height:1.45; }
+    .username-gate { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:rgba(0,0,0,.96); }
+    .gate-card { width:min(390px,100%); padding:28px; border:1px solid #444; background:#090909; box-shadow:0 20px 80px #000; }
+    .gate-card h2 { margin:0 0 9px; font-size:1.55rem; letter-spacing:-.06em; }
+    .gate-card p { margin:0 0 20px; color:#999; font-size:.8rem; line-height:1.55; }
+    .gate-card form { display:flex; gap:8px; }
+    .gate-card input { min-width:0; flex:1; padding:12px; border:1px solid #444; background:#111; color:#fff; font:inherit; }
+    .gate-error { min-height:18px; margin-top:10px; color:#ff9b9b; font-size:.7rem; }
+    @media (max-width: 1050px) {
+      .chat-panel { top:auto; bottom:12px; right:12px; transform:none; width:min(292px,calc(100vw - 24px)); max-height:52vh; }
+      .chat-messages { max-height:calc(52vh - 125px); }
+    }
+
   </style>
 </head>
 <body>
@@ -225,6 +261,34 @@
       <span>LOWB STUDY</span>
     </footer>
   </div>
+
+
+  <aside class="chat-panel" id="lowb-chat" aria-label="Public live chat" hidden>
+    <div class="chat-head">
+      <span class="chat-heading">LOWB CHAT</span>
+      <span class="chat-live" id="chat-status">CONNECTING</span>
+    </div>
+    <div class="chat-messages" id="chat-messages" aria-live="polite">
+      <p class="chat-empty">Loading messages…</p>
+    </div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off" aria-label="Message" required>
+      <button id="chat-send" type="submit">SEND</button>
+    </form>
+    <div class="chat-note">Public chat. Don't share personal information. Messages are visible to everyone.</div>
+  </aside>
+
+  <section class="username-gate" id="username-gate" aria-label="Choose a username">
+    <div class="gate-card">
+      <h2>LOWB STUDY.</h2>
+      <p>Enter a username to join the public chat. Don't use your real name or personal information.</p>
+      <form id="username-form">
+        <input id="username-input" type="text" minlength="2" maxlength="20" placeholder="Choose a username" autocomplete="nickname" required>
+        <button type="submit">ENTER</button>
+      </form>
+      <div class="gate-error" id="username-error" role="alert"></div>
+    </div>
+  </section>
 
   <script>
     (() => {
@@ -313,5 +377,141 @@
       draw();
     })();
   </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      const SUPABASE_URL = "https://gmsfdohyezcdihvelbxb.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q_CH8TvD67C-FcgJ1302ng_gZe10QEr";
+      const gate = document.getElementById("username-gate");
+      const usernameForm = document.getElementById("username-form");
+      const usernameInput = document.getElementById("username-input");
+      const usernameError = document.getElementById("username-error");
+      const chat = document.getElementById("lowb-chat");
+      const messagesEl = document.getElementById("chat-messages");
+      const chatForm = document.getElementById("chat-form");
+      const chatInput = document.getElementById("chat-input");
+      const sendButton = document.getElementById("chat-send");
+      const statusEl = document.getElementById("chat-status");
+      let username = "";
+      let client = null;
+      let channel = null;
+      let lastSentAt = 0;
+      const seenIds = new Set();
+
+      function cleanUsername(value) {
+        return value.trim().replace(/\s+/g, " ");
+      }
+      function showGate() {
+        gate.hidden = false;
+        chat.hidden = true;
+        usernameInput.focus();
+      }
+      function showChat() {
+        gate.hidden = true;
+        chat.hidden = false;
+        chatInput.focus();
+      }
+      function renderMessage(message) {
+        if (!message || seenIds.has(message.id)) return;
+        seenIds.add(message.id);
+        const empty = messagesEl.querySelector(".chat-empty");
+        if (empty) empty.remove();
+        const item = document.createElement("article");
+        item.className = "chat-message";
+        const meta = document.createElement("div");
+        meta.className = "chat-meta";
+        const name = document.createElement("strong");
+        name.textContent = message.username;
+        const time = document.createElement("span");
+        const date = new Date(message.created_at);
+        time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+        meta.append(name, time);
+        const body = document.createElement("div");
+        body.className = "chat-text";
+        body.textContent = message.content;
+        item.append(meta, body);
+        messagesEl.append(item);
+        while (messagesEl.children.length > 100) messagesEl.firstElementChild.remove();
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+      async function startChat() {
+        if (!window.supabase || !window.supabase.createClient) {
+          statusEl.textContent = "OFFLINE";
+          messagesEl.innerHTML = '<p class="chat-empty">Chat library failed to load. Refresh the page to try again.</p>';
+          return;
+        }
+        client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        statusEl.textContent = "CONNECTING";
+        const { data, error } = await client
+          .from("messages")
+          .select("id, username, content, created_at")
+          .order("created_at", {ascending:false})
+          .limit(50);
+        if (error) {
+          statusEl.textContent = "SETUP NEEDED";
+          messagesEl.innerHTML = '<p class="chat-empty">Could not load chat. Check that the messages table, RLS policies, and Realtime are configured.</p>';
+          console.error("LOWB chat load error:", error);
+          return;
+        }
+        data.reverse().forEach(renderMessage);
+        if (!data.length) messagesEl.innerHTML = '<p class="chat-empty">No messages yet. Start the conversation.</p>';
+        channel = client.channel("lowb-public-chat")
+          .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages"}, payload => renderMessage(payload.new))
+          .subscribe((state) => {
+            statusEl.textContent = state === "SUBSCRIBED" ? "LIVE" : state === "CHANNEL_ERROR" ? "OFFLINE" : "CONNECTING";
+          });
+      }
+
+      usernameForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const value = cleanUsername(usernameInput.value);
+        if (value.length < 2 || value.length > 20) {
+          usernameError.textContent = "Username must be 2–20 characters.";
+          return;
+        }
+        if (!/^[\p{L}\p{N}_ -]+$/u.test(value)) {
+          usernameError.textContent = "Use letters, numbers, spaces, _ or - only.";
+          return;
+        }
+        username = value;
+        try { localStorage.setItem("lowb-chat-username", username); } catch (_) {}
+        showChat();
+        if (!client) startChat();
+      });
+
+      chatForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const content = chatInput.value.trim();
+        if (!content || !username || !client || sendButton.disabled) return;
+        if (Date.now() - lastSentAt < 1800) {
+          statusEl.textContent = "SLOW DOWN";
+          return;
+        }
+        sendButton.disabled = true;
+        lastSentAt = Date.now();
+        const { error } = await client.from("messages").insert({username, content});
+        sendButton.disabled = false;
+        if (error) {
+          statusEl.textContent = "SEND FAILED";
+          console.error("LOWB chat send error:", error);
+          return;
+        }
+        chatInput.value = "";
+        chatInput.focus();
+      });
+
+      let saved = "";
+      try { saved = localStorage.getItem("lowb-chat-username") || ""; } catch (_) {}
+      if (saved && cleanUsername(saved).length >= 2 && cleanUsername(saved).length <= 20) {
+        username = cleanUsername(saved);
+        showChat();
+        startChat();
+      } else {
+        showGate();
+      }
+    })();
+  </script>
+
 </body>
 </html>
