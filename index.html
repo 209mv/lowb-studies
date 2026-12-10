@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b18">
+  <meta name="description" content="LOWB STUDY — a space-themed home for your classes and study links.">
+  <title>LOWB STUDY</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080b18;--panel:rgba(18,24,48,.76);--line:rgba(173,190,255,.15);--text:#f3f5ff;--muted:#9ca8c9;--blue:#8ca8ff;--violet:#b79aff}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#202b59 0%,#10152c 35%,var(--bg) 72%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);overflow-x:hidden}
+    #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+    .wrap{width:min(1040px,calc(100% - 36px));margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;padding:25px 0}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.16em;font-size:.82rem}
+    .brand-mark{width:30px;height:30px;border:1px solid #7189df88;border-radius:10px;display:grid;place-items:center;color:#c4d0ff;box-shadow:0 0 22px #7895ff33}
+    .top-note{font-size:.78rem;color:var(--muted)}
+    .hero{text-align:center;padding:66px 0 48px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:#111831aa;color:#c2cced;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+    .pulse{width:7px;height:7px;background:#a6baff;border-radius:50%;box-shadow:0 0 12px #9bb1ff}
+    h1{font-size:clamp(3.2rem,10vw,6.5rem);line-height:.98;letter-spacing:-.075em;margin:22px 0 14px;font-weight:900;background:linear-gradient(110deg,#fff 12%,#b7c7ff 52%,#c9aaff 90%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 12px 55px #809aff20}
+    .subtitle{margin:0 auto;color:var(--muted);font-size:1.02rem;line-height:1.7;max-width:470px}
+    .section{margin:26px 0 0}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:15px}
+    h2{font-size:1.1rem;margin:0;letter-spacing:-.02em}
+    .hint{font-size:.78rem;color:var(--muted)}
+    .panel{border:1px solid var(--line);background:linear-gradient(145deg,rgba(24,32,63,.82),rgba(12,17,36,.82));border-radius:20px;box-shadow:0 18px 60px #0003;backdrop-filter:blur(14px)}
+    .class-panel{padding:22px}
+    .select-wrap{position:relative}
+    select{width:100%;appearance:none;background:#0c1228;color:var(--text);border:1px solid #53669b66;border-radius:12px;padding:15px 44px 15px 15px;font:inherit;font-size:.94rem;outline:none}
+    select:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #a9bbff;outline-offset:3px}
+    .select-wrap:after{content:"⌄";position:absolute;right:17px;top:10px;color:#aebdf4;font-size:1.25rem;pointer-events:none}
+    .class-result{margin-top:14px;padding:16px;border-radius:13px;background:#0b1125;border:1px solid #8da5ff22;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:74px}
+    .result-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:5px}
+    .result-name{font-weight:700}
+    .result-icon{font-size:1.35rem;color:#b7c6ff}
+    .teachers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .teacher{padding:20px;min-height:145px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;text-decoration:none;color:inherit;transition:transform .2s,border-color .2s,background .2s}
+    .teacher:hover{transform:translateY(-3px);border-color:#a2b5ff55;background:linear-gradient(145deg,rgba(34,44,84,.9),rgba(14,20,42,.9))}
+    .teacher-top{display:flex;align-items:center;justify-content:space-between}
+    .teacher-icon{width:38px;height:38px;border-radius:12px;background:#8fa8ff18;border:1px solid #8fa8ff33;display:grid;place-items:center;font-size:1.1rem}
+    .arrow{color:#aabaff;font-size:1.15rem}
+    .teacher-name{font-size:1.03rem;font-weight:750}
+    .teacher-action{font-size:.78rem;color:var(--muted);margin-top:5px}
+    .teacher.disabled{cursor:default}
+    .teacher.disabled:hover{transform:none}
+    footer{padding:42px 0 28px;text-align:center;color:#7783a7;font-size:.75rem}
+    @media(max-width:600px){header{padding:19px 0}.top-note{font-size:.7rem}.hero{padding:54px 0 36px}.teachers{grid-template-columns:1fr}.teacher{min-height:125px}.class-panel{padding:16px}.section-head{align-items:start;flex-direction:column;gap:6px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span class="brand-mark">✦</span> LOWB STUDY</div>
+      <div class="top-note">YOUR SPACE TO STUDY</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="pulse"></span> FOCUS MODE: ON</div>
+        <h1>LOWB STUDY</h1>
+        <p class="subtitle">A little corner of the universe for getting things done.<br>Pick a class and lock in.</p>
+      </section>
+
+      <section class="section" aria-labelledby="classes-title">
+        <div class="section-head">
+          <h2 id="classes-title">Your classes</h2>
+          <span class="hint">Choose a class to view it</span>
+        </div>
+        <div class="panel class-panel">
+          <label class="result-label" for="class-select">CLASS SELECTOR</label>
+          <div class="select-wrap">
+            <select id="class-select">
+              <option value="">Select one of your classes…</option>
+              <option>Health</option>
+              <option>Frosh PE</option>
+              <option>Advanced Physics of the Universe</option>
+              <option>Spanish Speakers II</option>
+              <option>Advanced English 9</option>
+              <option>Integrated Math II</option>
+              <option>Intro to Engineering PLTW</option>
+            </select>
+          </div>
+          <div class="class-result" aria-live="polite">
+            <div><div class="result-label">SELECTED CLASS</div><div class="result-name" id="class-result">Nothing selected yet</div></div>
+            <div class="result-icon" aria-hidden="true">✧</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="teachers-title">
+        <div class="section-head">
+          <h2 id="teachers-title">Teacher links</h2>
+          <span class="hint">Quick access</span>
+        </div>
+        <div class="teachers">
+          <a class="panel teacher" href="https://knowt.com/exams/custom/625787a2-c103-4b42-a0a7-7ff1bc5333d1?refFrom=zhxz3v" target="_blank" rel="noopener noreferrer" aria-label="Open Mr. Flores's Knowt exam in a new tab">
+            <div class="teacher-top"><span class="teacher-icon">✦</span><span class="arrow">↗</span></div>
+            <div><div class="teacher-name">Mr. Flores</div><div class="teacher-action">Open Knowt study exam</div></div>
+          </a>
+          <div class="panel teacher disabled">
+            <div class="teacher-top"><span class="teacher-icon">☾</span><span class="arrow">✧</span></div>
+            <div><div class="teacher-name">Ms. Schutcherman</div><div class="teacher-action">Teacher section</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>MADE FOR FOCUS · TAKE IT ONE STAR AT A TIME ✦</footer>
+  </div>
+  <script>
+    (() => {
+      const select = document.getElementById('class-select');
+      const result = document.getElementById('class-result');
+      select.addEventListener('change', () => {
+        result.textContent = select.value || 'Nothing selected yet';
+      });
+
+      const canvas = document.getElementById('starfield');
+      const ctx = canvas.getContext('2d');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 0, height = 0, stars = [], frame = 0;
+      const makeStars = () => {
+        const count = Math.min(115, Math.floor((width * height) / 10500));
+        stars = Array.from({length: count}, () => ({
+          x: Math.random() * width, y: Math.random() * height,
+          size: Math.random() * 1.45 + .35,
+          speed: Math.random() * .42 + .12,
+          alpha: Math.random() * .58 + .2,
+          drift: (Math.random() - .5) * .22
+        }));
+      };
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        makeStars(); draw(true);
+      };
+      const draw = (staticFrame = false) => {
+        ctx.clearRect(0, 0, width, height);
+        for (const star of stars) {
+          ctx.globalAlpha = star.alpha;
+          ctx.fillStyle = '#dce5ff';
+          ctx.beginPath(); ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2); ctx.fill();
+          if (!staticFrame && !reduceMotion) {
+            star.y += star.speed;
+            star.x += star.drift;
+            if (star.y > height + 3) { star.y = -3; star.x = Math.random() * width; }
+            if (star.x < -3) star.x = width + 3;
+            if (star.x > width + 3) star.x = -3;
+          }
+        }
+        ctx.globalAlpha = 1;
+        if (!reduceMotion && !staticFrame) frame = requestAnimationFrame(() => draw());
+      };
+      window.addEventListener('resize', resize, {passive:true});
+      resize();
+      if (!reduceMotion) draw();
+    })();
+  </script>
+</body>
+</html>
