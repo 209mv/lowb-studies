@@ -57,11 +57,6 @@
       letter-spacing: .22em;
     }
 
-    .header-tools { display:flex; align-items:center; gap:18px; }
-    .accent-control { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; }
-    .accent-control input { width:25px; height:25px; padding:0; border:1px solid #555; background:transparent; cursor:pointer; }
-    :root { --accent: #f5f5f5; }
-    .class-option:hover, .teacher-button.secondary:hover { border-color:var(--accent); }
     .suggestions { margin-top:56px; padding-top:26px; border-top:1px solid var(--line); }
     .suggestions h2 { margin:0 0 9px; font-size:1.25rem; letter-spacing:-.04em; }
     .suggestions p { margin:0 0 18px; color:var(--muted); font-size:.78rem; line-height:1.55; }
@@ -200,8 +195,6 @@
     }
     @media (max-width: 600px) {
       header { padding: 22px 0; }
-      .header-tools { gap:10px; }
-      .accent-control { gap:5px; font-size:.55rem; }
       .suggestion-form { grid-template-columns:1fr; }
       .suggestion-form textarea { grid-column:auto; }
       .suggestion-form button { min-height:44px; }
@@ -259,10 +252,7 @@
   <div class="page">
     <header>
       <div class="wordmark">LOWB STUDY</div>
-      <div class="header-tools">
-        <label class="accent-control" for="accent-picker">COLOR <input id="accent-picker" type="color" value="#f5f5f5" aria-label="Choose accent color"></label>
-        <div class="status">STUDY SPACE / 01</div>
-      </div>
+      <div class="status">STUDY SPACE / 01</div>
     </header>
 
     <main>
@@ -549,59 +539,6 @@
   </script>
 
 
-  <script>
-    (() => {
-      const picker = document.getElementById("accent-picker");
-      try {
-        const saved = localStorage.getItem("lowb-accent-color");
-        if (saved && /^#[0-9a-f]{6}$/i.test(saved)) {
-          picker.value = saved;
-          document.documentElement.style.setProperty("--accent", saved);
-        }
-      } catch (_) {}
-      picker.addEventListener("input", () => {
-        document.documentElement.style.setProperty("--accent", picker.value);
-        try { localStorage.setItem("lowb-accent-color", picker.value); } catch (_) {}
-      });
-
-      const form = document.getElementById("suggestion-form");
-      const nameInput = document.getElementById("suggestion-name");
-      const contentInput = document.getElementById("suggestion-content");
-      const status = document.getElementById("suggestion-status");
-      const submit = document.getElementById("suggestion-submit");
-      const URL = "https://gmsfdohyezcdihvelbxb.supabase.co";
-      const KEY = "sb_publishable_q_CH8TvD67C-FcgJ1302ng_gZe10QEr";
-
-      form.addEventListener("submit", async event => {
-        event.preventDefault();
-        const content = contentInput.value.trim();
-        const name = nameInput.value.trim();
-        if (content.length < 5) {
-          status.textContent = "Please write at least 5 characters.";
-          return;
-        }
-        if (!window.supabase || !window.supabase.createClient) {
-          status.textContent = "Suggestion service unavailable. Please refresh and try again.";
-          return;
-        }
-        submit.disabled = true;
-        status.textContent = "Sending…";
-        const client = window.supabase.createClient(URL, KEY);
-        const { error } = await client.from("suggestions").insert({
-          name: name || "Anonymous",
-          content
-        });
-        submit.disabled = false;
-        if (error) {
-          status.textContent = "Could not send. Please try again later.";
-          console.error("LOWB suggestion error:", error);
-          return;
-        }
-        form.reset();
-        status.textContent = "Thanks — your idea was sent!";
-      });
-    })();
-  </script>
 
 </body>
 </html>
