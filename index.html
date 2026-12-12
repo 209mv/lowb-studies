@@ -318,7 +318,7 @@
   <section class="username-gate" id="username-gate" aria-label="Choose a username">
     <div class="gate-card">
       <h2>LOWB STUDY.</h2>
-      <p>Enter a username to join the public chat.</p>
+      <p>Enter a username to send your message.</p>
       <form id="username-form">
         <input id="username-input" type="text" minlength="2" maxlength="20" placeholder="Choose a username" autocomplete="nickname" required>
         <button type="submit">ENTER</button>
@@ -434,6 +434,7 @@
       let client = null;
       let channel = null;
       let lastSentAt = 0;
+      let pendingMessage = "";
       const seenIds = new Set();
 
       function cleanUsername(value) {
@@ -441,7 +442,8 @@
       }
       function showGate() {
         gate.hidden = false;
-        chat.hidden = true;
+        chat.hidden = false;
+        usernameError.textContent = "";
         usernameInput.focus();
       }
       function showChat() {
@@ -515,12 +517,23 @@
         try { localStorage.setItem("lowb-chat-username", username); } catch (_) {}
         showChat();
         if (!client) startChat();
+        if (pendingMessage) {
+          chatInput.value = pendingMessage;
+          pendingMessage = "";
+          chatForm.requestSubmit();
+        }
       });
 
       chatForm.addEventListener("submit", async event => {
         event.preventDefault();
         const content = chatInput.value.trim();
-        if (!content || !username || !client || sendButton.disabled) return;
+        if (!content || sendButton.disabled) return;
+        if (!username) {
+          pendingMessage = content;
+          showGate();
+          return;
+        }
+        if (!client) return;
         if (Date.now() - lastSentAt < 1800) {
           statusEl.textContent = "SLOW DOWN";
           return;
@@ -542,11 +555,10 @@
       try { saved = localStorage.getItem("lowb-chat-username") || ""; } catch (_) {}
       if (saved && cleanUsername(saved).length >= 2 && cleanUsername(saved).length <= 20) {
         username = cleanUsername(saved);
-        showChat();
-        startChat();
-      } else {
-        showGate();
       }
+      gate.hidden = true;
+      chat.hidden = false;
+      startChat();
     })();
   </script>
 
